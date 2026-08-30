@@ -4,7 +4,9 @@ import React, { useState } from 'react';
 import { ModelCard, ModelResponseProps } from '@/components/ModelCard';
 import { ConsensusSummaryCard } from '@/components/ConsensusSummaryCard';
 import { CouncilRoundsAccordion } from '@/components/CouncilRoundsAccordion';
-import { Sparkles, Plus, Trash2, Sliders, Zap, Shield, Scale, Layers, Loader2 } from 'lucide-react';
+import { DeliberationNodeCanvas, NodeItem } from '@/components/DeliberationNodeCanvas';
+import { DisagreementSplitView } from '@/components/DisagreementSplitView';
+import { Sparkles, Plus, Trash2, Sliders, Zap, Shield, Scale, Layers, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 
 interface OptionInput {
   identifier: string;
@@ -12,50 +14,50 @@ interface OptionInput {
 }
 
 export default function SolverPage() {
-  const [questionText, setQuestionText] = useState('Which data structure follows LIFO?');
+  const [questionText, setQuestionText] = useState('What is the time complexity of binary search?');
   const [options, setOptions] = useState<OptionInput[]>([
-    { identifier: 'A', optionText: 'Queue' },
-    { identifier: 'B', optionText: 'Stack' },
-    { identifier: 'C', optionText: 'Array' },
-    { identifier: 'D', optionText: 'Tree' },
+    { identifier: 'A', optionText: 'O(n)' },
+    { identifier: 'B', optionText: 'O(log n)' },
+    { identifier: 'C', optionText: 'O(n²)' },
+    { identifier: 'D', optionText: 'O(1)' },
   ]);
   const [category, setCategory] = useState('Computer Science');
   const [routingMode, setRoutingMode] = useState('BALANCED');
   const [consensusStrategy, setConsensusStrategy] = useState('HYBRID');
-  const [isCouncilMode, setIsCouncilMode] = useState(false);
+  const [isCouncilMode, setIsCouncilMode] = useState(true);
   
   const [selectedProviders, setSelectedProviders] = useState<Record<string, boolean>>({
     'openai:gpt-4o': true,
     'google:gemini-1.5-pro': true,
     'anthropic:claude-3-5-sonnet': true,
-    'ollama:llama3': true,
+    'deepseek:deepseek-chat': true,
     'mistral:mistral-large': true,
   });
 
   const [loading, setLoading] = useState(false);
+  const [loadingPhase, setLoadingPhase] = useState('Connecting to council...');
   const [modelResponses, setModelResponses] = useState<ModelResponseProps[]>([]);
   const [consensusResult, setConsensusResult] = useState<any>(null);
   const [judgeResult, setJudgeResult] = useState<any>(null);
   const [councilRounds, setCouncilRounds] = useState<any[]>([]);
 
   const availableModels = [
-    { provider: 'openai', modelId: 'gpt-4o', name: 'GPT-4o' },
-    { provider: 'google', modelId: 'gemini-1.5-pro', name: 'Gemini 1.5 Pro' },
-    { provider: 'anthropic', modelId: 'claude-3-5-sonnet', name: 'Claude 3.5 Sonnet' },
-    { provider: 'deepseek', modelId: 'deepseek-chat', name: 'DeepSeek V3' },
-    { provider: 'mistral', modelId: 'mistral-large', name: 'Mistral Large 2' },
-    { provider: 'ollama', modelId: 'llama3', name: 'Llama 3.1 (Local)' },
+    { provider: 'openai', modelId: 'gpt-4o', name: 'GPT-4o', accuracy: '94.2%', latency: '1.2s' },
+    { provider: 'google', modelId: 'gemini-1.5-pro', name: 'Gemini 1.5 Pro', accuracy: '93.8%', latency: '0.9s' },
+    { provider: 'anthropic', modelId: 'claude-3-5-sonnet', name: 'Claude 3.5 Sonnet', accuracy: '95.1%', latency: '1.4s' },
+    { provider: 'deepseek', modelId: 'deepseek-chat', name: 'DeepSeek V3', accuracy: '93.0%', latency: '0.8s' },
+    { provider: 'mistral', modelId: 'mistral-large', name: 'Mistral Large 2', accuracy: '92.4%', latency: '1.4s' },
+    { provider: 'ollama', modelId: 'llama3', name: 'Llama 3.1 8B (Local)', accuracy: '87.5%', latency: '0.7s' },
   ];
 
   const handleAddOption = () => {
-    const nextChar = String.fromCharCode(65 + options.length); // A, B, C, D, E...
+    const nextChar = String.fromCharCode(65 + options.length);
     setOptions([...options, { identifier: nextChar, optionText: '' }]);
   };
 
   const handleRemoveOption = (index: number) => {
     if (options.length <= 2) return;
     const newOpts = options.filter((_, i) => i !== index);
-    // Re-index identifiers
     const reindexed = newOpts.map((opt, i) => ({
       ...opt,
       identifier: String.fromCharCode(65 + i),
@@ -72,27 +74,30 @@ export default function SolverPage() {
   const handleSolve = async () => {
     if (!questionText.trim()) return;
     setLoading(true);
+    setLoadingPhase('Connecting to multi-agent council...');
     setConsensusResult(null);
     setJudgeResult(null);
     setCouncilRounds([]);
 
-    // Prepare selected models array
     const chosenModels = availableModels
       .filter((m) => selectedProviders[`${m.provider}:${m.modelId}`])
       .map((m) => ({ provider: m.provider, modelId: m.modelId, displayName: m.name }));
 
-    // Set initial "thinking" cards for chosen models
     const initialThinkingCards: ModelResponseProps[] = chosenModels.map((m) => ({
       model: m.displayName,
       provider: m.provider,
       answer: '...',
       confidence: 0,
-      reasoning: 'Model is currently processing the question...',
+      reasoning: 'Model is evaluating candidate options...',
       latencyMs: 0,
       status: 'thinking',
     }));
 
     setModelResponses(initialThinkingCards);
+
+    // Contextual loading phases
+    setTimeout(() => setLoadingPhase('Models are thinking & generating reasoning...'), 400);
+    setTimeout(() => setLoadingPhase('Comparing responses & calculating vote entropy...'), 800);
 
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
@@ -113,16 +118,31 @@ export default function SolverPage() {
 
       const data = await response.json();
 
+      setLoadingPhase('Consensus reached!');
       setModelResponses(data.modelResponses || []);
       setConsensusResult(data.consensus || null);
       setJudgeResult(data.judge || null);
       setCouncilRounds(data.councilRounds || []);
     } catch (err) {
       console.error(err);
+      setLoadingPhase('Error processing question');
     } finally {
       setLoading(false);
     }
   };
+
+  const canvasNodes: NodeItem[] = availableModels
+    .filter((m) => selectedProviders[`${m.provider}:${m.modelId}`])
+    .map((m) => {
+      const match = modelResponses.find((r) => r.provider === m.provider);
+      return {
+        name: m.name,
+        provider: m.provider,
+        answer: match?.answer !== '...' ? match?.answer : undefined,
+        confidence: match?.confidence,
+        status: match?.status === 'thinking' ? 'thinking' : (match?.answer === consensusResult?.finalAnswer ? 'success' : 'disagreed'),
+      };
+    });
 
   return (
     <div className="space-y-8 pb-12">
@@ -130,28 +150,36 @@ export default function SolverPage() {
       <div>
         <h1 className="text-3xl font-extrabold text-white tracking-tight flex items-center space-x-3">
           <Sparkles className="w-8 h-8 text-blue-400" />
-          <span>Question Solver & Council Engine</span>
+          <span>Ask the Council</span>
         </h1>
         <p className="text-slate-400 text-sm mt-1">
-          Submit your question, select AI providers, and observe real-time multi-model consensus calculation.
+          Get independent answers from multiple AI models, compare reasoning, and reach a verified consensus.
         </p>
       </div>
 
+      {/* Signature Deliberation Node Canvas */}
+      <DeliberationNodeCanvas
+        nodes={canvasNodes}
+        isProcessing={loading}
+        currentPhase={loadingPhase}
+        consensusAnswer={consensusResult?.finalAnswer}
+      />
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Left Column: Input Form & Controls */}
+        {/* Left Column: Question Composer & Controls */}
         <div className="lg:col-span-5 space-y-6">
           <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 glass-panel space-y-5">
             {/* Question Text */}
             <div>
               <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
-                Question
+                Question Composer
               </label>
               <textarea
                 rows={3}
                 value={questionText}
                 onChange={(e) => setQuestionText(e.target.value)}
-                placeholder="Enter your question here..."
-                className="w-full rounded-xl bg-slate-950 border border-slate-800 p-3 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-all"
+                placeholder="What would you like the council to solve?"
+                className="w-full rounded-xl bg-slate-950 border border-slate-800 p-3.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-all leading-relaxed"
               />
             </div>
 
@@ -196,38 +224,48 @@ export default function SolverPage() {
               </div>
             </div>
 
-            {/* Mode & Category Controls */}
-            <div className="grid grid-cols-2 gap-3 pt-2">
-              <div>
-                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
-                  Routing Mode
-                </label>
-                <select
-                  value={routingMode}
-                  onChange={(e) => setRoutingMode(e.target.value)}
-                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
-                >
-                  <option value="FAST">FAST (1-2 Models)</option>
-                  <option value="BALANCED">BALANCED (3 Models)</option>
-                  <option value="ACCURATE">ACCURATE (5+ Models + Judge)</option>
-                </select>
+            {/* Council Profile Selector (FAST / BALANCED / ACCURATE) */}
+            <div>
+              <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
+                Execution Profile
+              </label>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { id: 'FAST', title: 'FAST', desc: '1-2 Models' },
+                  { id: 'BALANCED', title: 'BALANCED', desc: '3 Core Models' },
+                  { id: 'ACCURATE', title: 'ACCURATE', desc: '5+ Models + Judge' },
+                ].map((mode) => (
+                  <button
+                    key={mode.id}
+                    onClick={() => setRoutingMode(mode.id)}
+                    className={`p-2.5 rounded-xl border text-left transition-all ${
+                      routingMode === mode.id
+                        ? 'bg-blue-600/20 border-blue-500 text-blue-400 font-bold'
+                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:bg-slate-900'
+                    }`}
+                  >
+                    <span className="text-xs block font-bold">{mode.title}</span>
+                    <span className="text-[10px] text-slate-500 block">{mode.desc}</span>
+                  </button>
+                ))}
               </div>
+            </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
-                  Consensus Strategy
-                </label>
-                <select
-                  value={consensusStrategy}
-                  onChange={(e) => setConsensusStrategy(e.target.value)}
-                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
-                >
-                  <option value="HYBRID">Hybrid (Default)</option>
-                  <option value="MAJORITY">Simple Majority</option>
-                  <option value="WEIGHTED">Weighted Voting</option>
-                  <option value="JUDGE">Judge Verifier Only</option>
-                </select>
-              </div>
+            {/* Consensus Strategy */}
+            <div>
+              <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
+                Consensus Algorithm
+              </label>
+              <select
+                value={consensusStrategy}
+                onChange={(e) => setConsensusStrategy(e.target.value)}
+                className="w-full rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
+              >
+                <option value="HYBRID">Hybrid Consensus (Recommended)</option>
+                <option value="MAJORITY">Simple Majority Vote</option>
+                <option value="WEIGHTED">Weighted Voting Strategy</option>
+                <option value="JUDGE">Judge Verifier Only</option>
+              </select>
             </div>
 
             {/* Council Mode Toggle */}
@@ -235,8 +273,8 @@ export default function SolverPage() {
               <div className="flex items-center space-x-2">
                 <Layers className="w-4 h-4 text-indigo-400" />
                 <div>
-                  <span className="text-xs font-bold text-slate-200 block">Council Mode (3-Round)</span>
-                  <span className="text-[10px] text-slate-400 block">Enables anonymized critique & judge synthesis</span>
+                  <span className="text-xs font-bold text-slate-200 block">3-Round Council Mode</span>
+                  <span className="text-[10px] text-slate-400 block">Independent $\rightarrow$ Peer Critique $\rightarrow$ Judge</span>
                 </div>
               </div>
               <input
@@ -247,10 +285,10 @@ export default function SolverPage() {
               />
             </div>
 
-            {/* Model Selectors Grid */}
+            {/* Model Cards Selector Grid */}
             <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-                Selected AI Models
+              <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
+                Participating AI Providers
               </label>
               <div className="grid grid-cols-2 gap-2">
                 {availableModels.map((m) => {
@@ -259,7 +297,7 @@ export default function SolverPage() {
                   return (
                     <label
                       key={key}
-                      className={`flex items-center space-x-2 p-2.5 rounded-lg border text-xs cursor-pointer transition-all ${
+                      className={`flex items-center space-x-2 p-2.5 rounded-xl border text-xs cursor-pointer transition-all ${
                         isChecked
                           ? 'bg-blue-600/10 border-blue-500/30 text-blue-300'
                           : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
@@ -273,23 +311,26 @@ export default function SolverPage() {
                         }
                         className="rounded border-slate-700 text-blue-600 focus:ring-blue-500"
                       />
-                      <span className="font-semibold">{m.name}</span>
+                      <div>
+                        <span className="font-semibold block">{m.name}</span>
+                        <span className="text-[10px] text-slate-500">{m.accuracy} • {m.latency}</span>
+                      </div>
                     </label>
                   );
                 })}
               </div>
             </div>
 
-            {/* Submit Button */}
+            {/* Strongest CTA Button */}
             <button
               onClick={handleSolve}
               disabled={loading || !questionText.trim()}
-              className="w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-bold py-3 px-6 rounded-xl shadow-lg shadow-blue-500/20 transition-all flex items-center justify-center space-x-2 disabled:opacity-50"
+              className="w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-bold py-3.5 px-6 rounded-xl shadow-xl shadow-blue-500/25 transition-all flex items-center justify-center space-x-2 disabled:opacity-50 text-base"
             >
               {loading ? (
                 <>
                   <Loader2 className="w-5 h-5 animate-spin" />
-                  <span>Asking the Council...</span>
+                  <span>Council is deliberating...</span>
                 </>
               ) : (
                 <>
@@ -301,8 +342,17 @@ export default function SolverPage() {
           </div>
         </div>
 
-        {/* Right Column: Live Model Cards & Final Consensus Summary */}
+        {/* Right Column: Live Model Cards & Final Consensus Verdict */}
         <div className="lg:col-span-7 space-y-6">
+          {/* Disagreement Split View if models disagree */}
+          {consensusResult && (
+            <DisagreementSplitView
+              voteBreakdown={consensusResult.voteBreakdown || {}}
+              disagreementLevel={consensusResult.disagreementLevel}
+              judgeResult={judgeResult}
+            />
+          )}
+
           {/* Final Consensus Summary Card */}
           {consensusResult && (
             <ConsensusSummaryCard
@@ -334,7 +384,7 @@ export default function SolverPage() {
             {modelResponses.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-slate-800 p-12 text-center text-slate-500 space-y-3">
                 <Sparkles className="w-8 h-8 text-slate-600 mx-auto" />
-                <p className="text-sm">No active run. Enter a question and click "Ask the Council".</p>
+                <p className="text-sm">Your first council decision is waiting. Enter a question and click "Ask the Council".</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

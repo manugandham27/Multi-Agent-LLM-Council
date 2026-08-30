@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { History, Search, Filter, Calendar, Award, ChevronRight, CheckCircle2 } from 'lucide-react';
+import { History as HistoryIcon, Search, Filter, Calendar, Award, ChevronRight, CheckCircle2 } from 'lucide-react';
 
 export default function HistoryPage() {
   const [questions, setQuestions] = useState<any[]>([]);
@@ -38,7 +38,7 @@ export default function HistoryPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-extrabold text-white tracking-tight flex items-center space-x-3">
-            <History className="w-8 h-8 text-blue-400" />
+            <HistoryIcon className="w-8 h-8 text-blue-400" />
             <span>Question History & Audit Log</span>
           </h1>
           <p className="text-slate-400 text-sm mt-1">

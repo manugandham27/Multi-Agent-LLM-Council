@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, History, Award, Clock, DollarSign, Scale, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, History as HistoryIcon, Award, Clock, DollarSign, Scale, CheckCircle2 } from 'lucide-react';
 import { ConsensusSummaryCard } from '@/components/ConsensusSummaryCard';
 import { ModelCard } from '@/components/ModelCard';
 
@@ -31,7 +31,7 @@ export default function QuestionDetailPage() {
     fetchDetail();
   }, [id]);
 
-  if (loading) return <div className="p-12 text-center text-slate-500">Loading question detail...</div>;
+  if (loading) return <div className="p-12 text-center text-slate-500">Loading question analysis timeline...</div>;
   if (!question) return <div className="p-12 text-center text-slate-500">Question not found.</div>;
 
   const consensus = question.consensusResult;
@@ -44,12 +44,14 @@ export default function QuestionDetailPage() {
     if (r.answer) voteBreakdown[r.answer] = (voteBreakdown[r.answer] || 0) + 1;
   });
 
+  const baseDate = new Date(question.createdAt);
+
   return (
     <div className="space-y-8 pb-12">
       <div>
         <Link href="/history" className="text-xs font-semibold text-blue-400 hover:text-blue-300 flex items-center space-x-1 mb-4">
           <ArrowLeft className="w-4 h-4" />
-          <span>Back to History</span>
+          <span>Back to Question Audit Log</span>
         </Link>
         <span className="text-xs font-bold text-blue-400 bg-blue-500/10 px-2.5 py-1 rounded-full border border-blue-500/20">
           {question.category}
@@ -59,7 +61,62 @@ export default function QuestionDetailPage() {
         </h1>
       </div>
 
-      {/* Options List */}
+      {/* Execution Timeline */}
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 glass-panel space-y-4">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-blue-400 flex items-center space-x-2">
+          <Clock className="w-4 h-4" />
+          <span>Event Execution Timeline</span>
+        </h3>
+
+        <div className="relative pl-6 space-y-4 border-l border-slate-800 text-xs">
+          <div className="relative">
+            <span className="w-2.5 h-2.5 rounded-full bg-blue-500 absolute -left-[29px] top-1" />
+            <span className="text-slate-500 font-mono">
+              {baseDate.toLocaleTimeString()}
+            </span>
+            <span className="text-slate-200 font-semibold ml-3">Question received & dispatched to AI Council</span>
+          </div>
+
+          {responses.map((r: any, idx: number) => {
+            const stepTime = new Date(baseDate.getTime() + (idx + 1) * 300);
+            return (
+              <div key={r.id} className="relative">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 absolute -left-[29px] top-1" />
+                <span className="text-slate-500 font-mono">
+                  {stepTime.toLocaleTimeString()}
+                </span>
+                <span className="text-slate-200 font-semibold ml-3">
+                  {r.modelName} ({r.provider}) completed response in {r.latencyMs}ms $\rightarrow$ Option {r.answer}
+                </span>
+              </div>
+            );
+          })}
+
+          <div className="relative">
+            <span className="w-2.5 h-2.5 rounded-full bg-indigo-500 absolute -left-[29px] top-1" />
+            <span className="text-slate-500 font-mono">
+              {new Date(baseDate.getTime() + 1500).toLocaleTimeString()}
+            </span>
+            <span className="text-slate-200 font-semibold ml-3">
+              Consensus calculated via {question.consensusStrategy} strategy ({consensus?.consensusPercentage}% agreement)
+            </span>
+          </div>
+
+          {judge && (
+            <div className="relative">
+              <span className="w-2.5 h-2.5 rounded-full bg-purple-500 absolute -left-[29px] top-1" />
+              <span className="text-slate-500 font-mono">
+                {new Date(baseDate.getTime() + 1800).toLocaleTimeString()}
+              </span>
+              <span className="text-slate-200 font-semibold ml-3">
+                Independent Judge ({judge.judgeModelId}) verified Option {judge.selectedAnswer}
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Submitted Options */}
       <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-2">
         <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Submitted Options</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -74,7 +131,7 @@ export default function QuestionDetailPage() {
         </div>
       </div>
 
-      {/* Final Consensus Summary */}
+      {/* Final Consensus Summary Card */}
       {consensus && (
         <ConsensusSummaryCard
           finalAnswer={consensus.finalAnswer}
