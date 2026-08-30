@@ -5,16 +5,20 @@
 ### *Ask multiple AI models. Compare their reasoning. Reach a transparent consensus.*
 
 [![Next.js](https://img.shields.io/badge/Frontend-Next.js%2014-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![Vercel](https://img.shields.io/badge/Vercel-Live_Production-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://web-psi-six-97.vercel.app)
 [![NestJS](https://img.shields.io/badge/Backend-NestJS-E0234E?style=for-the-badge&logo=nestjs&logoColor=white)](https://nestjs.com/)
 [![FastAPI](https://img.shields.io/badge/AI_Service-FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Prisma](https://img.shields.io/badge/ORM-Prisma-2D3748?style=for-the-badge&logo=prisma&logoColor=white)](https://www.prisma.io/)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
 
-[Features](#-key-features) • [Architecture](#-system-architecture) • [Quickstart](#-quickstart-guide) • [Consensus Methodology](#-consensus-engine) • [Provider Guide](#-adding-a-new-llm-provider)
+[Live Demo](https://web-psi-six-97.vercel.app) • [Features](#-key-features) • [Architecture](#-system-architecture) • [Quickstart](#-quickstart-guide) • [Consensus Methodology](#-consensus-engine)
 
 </div>
 
 ---
+
+> [!TIP]
+> **🌐 Live Production Web Application**: Experience the deployed application live on Vercel at **[https://web-psi-six-97.vercel.app](https://web-psi-six-97.vercel.app)**!
 
 > [!IMPORTANT]
 > **Multi-Agent LLM Council** is an enterprise-grade AI ensemble platform that queries multiple leading LLM providers (OpenAI GPT, Google Gemini, Anthropic Claude, DeepSeek, Mistral, and local Ollama models) in parallel, measures vote entropy/disagreement, executes weighted consensus algorithms, and invokes an independent Judge verifier to eliminate single-model hallucinations.
