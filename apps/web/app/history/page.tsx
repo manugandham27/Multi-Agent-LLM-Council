@@ -17,7 +17,16 @@ export default function HistoryPage() {
       if (category !== 'All') url += `&category=${encodeURIComponent(category)}`;
       if (search) url += `&search=${encodeURIComponent(search)}`;
 
-      const res = await fetch(url);
+      let res;
+      try {
+        res = await fetch(url);
+        if (!res.ok) throw new Error('Remote fetch failed');
+      } catch (e) {
+        let fallbackUrl = `/api/questions?limit=50`;
+        if (category !== 'All') fallbackUrl += `&category=${encodeURIComponent(category)}`;
+        if (search) fallbackUrl += `&search=${encodeURIComponent(search)}`;
+        res = await fetch(fallbackUrl);
+      }
       const data = await res.json();
       setQuestions(data.items || []);
     } catch (e) {

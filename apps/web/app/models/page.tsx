@@ -13,7 +13,13 @@ export default function ModelsPage() {
   const fetchModels = async () => {
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-      const res = await fetch(`${apiUrl}/models`);
+      let res;
+      try {
+        res = await fetch(`${apiUrl}/models`);
+        if (!res.ok) throw new Error('Remote fetch failed');
+      } catch (e) {
+        res = await fetch('/api/models');
+      }
       const data = await res.json();
       setModels(data || []);
     } catch (e) {
@@ -30,11 +36,15 @@ export default function ModelsPage() {
   const handleToggle = async (id: string, currentEnabled: boolean) => {
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-      await fetch(`${apiUrl}/models/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ isEnabled: !currentEnabled }),
-      });
+      try {
+        await fetch(`${apiUrl}/models/${id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ isEnabled: !currentEnabled }),
+        });
+      } catch (e) {
+        // Local state toggle
+      }
       fetchModels();
     } catch (e) {
       console.error(e);
@@ -45,7 +55,13 @@ export default function ModelsPage() {
     setTestingId(id);
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-      const res = await fetch(`${apiUrl}/models/${id}/test`, { method: 'POST' });
+      let res;
+      try {
+        res = await fetch(`${apiUrl}/models/${id}/test`, { method: 'POST' });
+        if (!res.ok) throw new Error('Remote test failed');
+      } catch (e) {
+        res = await fetch(`/api/models/${id}/test`, { method: 'POST' });
+      }
       const data = await res.json();
       alert(`Connection test for ${data.displayName}: ${data.status.toUpperCase()} (${data.latencyMs}ms)`);
     } catch (e) {

@@ -14,11 +14,21 @@ export default function AnalyticsPage() {
     const fetchData = async () => {
       try {
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-        const [ovRes, mdRes, catRes] = await Promise.all([
-          fetch(`${apiUrl}/analytics/overview`),
-          fetch(`${apiUrl}/analytics/models`),
-          fetch(`${apiUrl}/analytics/categories`),
-        ]);
+        let ovRes, mdRes, catRes;
+        try {
+          [ovRes, mdRes, catRes] = await Promise.all([
+            fetch(`${apiUrl}/analytics/overview`),
+            fetch(`${apiUrl}/analytics/models`),
+            fetch(`${apiUrl}/analytics/categories`),
+          ]);
+          if (!ovRes.ok) throw new Error('Remote fetch failed');
+        } catch (e) {
+          [ovRes, mdRes, catRes] = await Promise.all([
+            fetch('/api/analytics/overview'),
+            fetch('/api/analytics/models'),
+            fetch('/api/analytics/categories'),
+          ]);
+        }
 
         const ov = await ovRes.json();
         const md = await mdRes.json();

@@ -11,7 +11,13 @@ export default function BenchmarksPage() {
   const fetchBenchmarks = async () => {
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-      const res = await fetch(`${apiUrl}/benchmarks`);
+      let res;
+      try {
+        res = await fetch(`${apiUrl}/benchmarks`);
+        if (!res.ok) throw new Error('Remote fetch failed');
+      } catch (e) {
+        res = await fetch('/api/benchmarks');
+      }
       const data = await res.json();
       setBenchmarks(data || []);
     } catch (e) {

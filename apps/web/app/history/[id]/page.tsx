@@ -18,7 +18,13 @@ export default function QuestionDetailPage() {
     const fetchDetail = async () => {
       try {
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-        const res = await fetch(`${apiUrl}/questions/${id}`);
+        let res;
+        try {
+          res = await fetch(`${apiUrl}/questions/${id}`);
+          if (!res.ok) throw new Error('Remote fetch failed');
+        } catch (e) {
+          res = await fetch(`/api/questions/${id}`);
+        }
         const data = await res.json();
         setQuestion(data);
       } catch (e) {
