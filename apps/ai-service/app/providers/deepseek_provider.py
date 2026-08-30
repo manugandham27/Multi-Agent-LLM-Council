@@ -56,7 +56,8 @@ class DeepSeekProvider(LLMProvider):
                     return generate_simulated_response("deepseek", model_id, display_name, question_text, options, 0.00014, 0.00028)
 
                 data = response.json()
-                parsed = json.loads(data["choices"][0]["message"]["content"])
+                content = data["choices"][0]["message"]["content"]
+                parsed = self.parse_json_response(content)
                 return NormalizedModelResponse(
                     model=display_name, provider="deepseek",
                     answer=str(parsed.get("answer", "A")).upper().strip(),

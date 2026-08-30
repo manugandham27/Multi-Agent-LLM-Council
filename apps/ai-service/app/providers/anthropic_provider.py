@@ -66,14 +66,7 @@ class AnthropicProvider(LLMProvider):
 
                 data = response.json()
                 text = data["content"][0]["text"]
-                
-                # Extract JSON substring if wrapped in markdown block
-                if "```json" in text:
-                    text = text.split("```json")[1].split("```")[0].strip()
-                elif "```" in text:
-                    text = text.split("```")[1].split("```")[0].strip()
-
-                parsed = json.loads(text)
+                parsed = self.parse_json_response(text)
                 usage = data.get("usage", {})
                 in_tokens = usage.get("input_tokens", 100)
                 out_tokens = usage.get("output_tokens", 40)

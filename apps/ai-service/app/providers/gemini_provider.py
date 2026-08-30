@@ -61,7 +61,7 @@ class GeminiProvider(LLMProvider):
 
                 data = response.json()
                 text = data["candidates"][0]["content"]["parts"][0]["text"]
-                parsed = json.loads(text)
+                parsed = self.parse_json_response(text)
                 
                 in_tokens = data.get("usageMetadata", {}).get("promptTokenCount", 100)
                 out_tokens = data.get("usageMetadata", {}).get("candidatesTokenCount", 40)
