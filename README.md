@@ -25,6 +25,21 @@
 
 ---
 
+## 📖 About The Project
+
+**Multi-Agent LLM Council** was built to solve the fundamental reliability problem in modern Artificial Intelligence: **single-model hallucinations and domain bias**. 
+
+By orchestrating an ensemble of competing LLM models in parallel, the platform executes a 3-round peer-critique protocol—enabling models to independently evaluate candidate answers, critique anonymized reasoning, measure vote entropy ($\text{Entropy} \ge 0.70$), and synthesize a final verified consensus verdict via an independent Judge.
+
+### Key Capabilities:
+- **Multi-LLM Parallel Execution**: Queries OpenAI (`gpt-4o`), Google (`gemini-1.5-pro`), Anthropic (`claude-3-5-sonnet`), DeepSeek (`deepseek-chat`), Mistral, and local Ollama (`llama3`).
+- **Mathematical Consensus Engine**: Combines Weighted Voting ($w = R_m \times C_m$), Shannon Entropy disagreement metrics, and Majority Rule.
+- **3-Round Deliberation Protocol**: Round 1 (Submissions) $\rightarrow$ Round 2 (Anonymized Peer Critique) $\rightarrow$ Round 3 (Judge Synthesis).
+- **Interactive Deliberation Node Convergence Animation**: Real-time visual canvas tracking model data streams converging into the consensus engine.
+- **Model Intelligence Index & Benchmark Lab**: Empirical leaderboard and dataset evaluator calculating accuracy boosts over single model baselines.
+
+---
+
 ## 📸 How It Works — At a Glance
 
 ```
