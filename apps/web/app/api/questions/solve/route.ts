@@ -1,5 +1,25 @@
 import { NextResponse } from 'next/server';
 
+export async function GET(req: Request) {
+  return POST(new Request(req.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      questionText: 'What is the time complexity of binary search?',
+      options: [
+        { identifier: 'A', optionText: 'O(n)' },
+        { identifier: 'B', optionText: 'O(log n)' },
+        { identifier: 'C', optionText: 'O(n²)' },
+        { identifier: 'D', optionText: 'O(1)' },
+      ],
+      category: 'Computer Science',
+      routingMode: 'BALANCED',
+      consensusStrategy: 'HYBRID',
+      isCouncilMode: true,
+    }),
+  }));
+}
+
 export async function POST(req: Request) {
   try {
     const body = await req.json();
