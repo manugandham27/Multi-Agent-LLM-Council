@@ -1,0 +1,201 @@
+// Prisma Schema for LLM Council Platform
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String      @id @default(uuid())
+  email        String      @unique
+  passwordHash String
+  name         String
+  role         String      @default("user") // "user" | "admin"
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  questions    Question[]
+  benchmarks   Benchmark[]
+  usageRecords UsageRecord[]
+
+  @@index([email])
+}
+
+model Question {
+  id                String           @id @default(uuid())
+  userId            String?
+  title             String?
+  questionText      String
+  category          String           @default("General Knowledge")
+  routingMode       String           @default("BALANCED") // "FAST" | "BALANCED" | "ACCURATE"
+  consensusStrategy String           @default("HYBRID")   // "MAJORITY" | "WEIGHTED" | "JUDGE" | "HYBRID"
+  isCouncilMode     Boolean          @default(false)
+  status            String           @default("COMPLETED") // "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED"
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  user              User?            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  options           QuestionOption[]
+  modelResponses    ModelResponse[]
+  consensusResult   ConsensusResult?
+  judgeResult       JudgeResult?
+  usageRecords      UsageRecord[]
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model QuestionOption {
+  id         String   @id @default(uuid())
+  questionId String
+  identifier String   // "A", "B", "C", "D", etc.
+  optionText String
+
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
+}
+
+model ModelConfig {
+  id                     String          @id @default(uuid())
+  provider               String          // "openai", "google", "anthropic", "deepseek", "mistral", "ollama"
+  modelId                String          // e.g. "gpt-4o", "gemini-1.5-pro", "claude-3-5-sonnet"
+  displayName            String
+  isEnabled              Boolean         @default(true)
+  costPer1kInputTokens   Float           @default(0.0015)
+  costPer1kOutputTokens  Float           @default(0.002)
+  historicalAccuracy     Float           @default(0.95)
+  reliabilityScore       Float           @default(0.98)
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+
+  modelResponses         ModelResponse[]
+
+  @@unique([provider, modelId])
+}
+
+model ModelResponse {
+  id            String       @id @default(uuid())
+  questionId    String
+  modelConfigId String?
+  provider      String
+  modelName     String
+  answer        String       // Selected option identifier e.g. "B"
+  confidence    Float        // 0.0 - 1.0 (Model reported confidence)
+  reasoning     String
+  latencyMs     Int
+  inputTokens   Int          @default(0)
+  outputTokens  Int          @default(0)
+  estimatedCost Float        @default(0.0)
+  status        String       @default("success") // "success" | "timeout" | "error" | "not_configured"
+  errorMessage  String?
+  createdAt     DateTime     @default(now())
+
+  question      Question     @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  modelConfig   ModelConfig? @relation(fields: [modelConfigId], references: [id], onDelete: SetNull)
+
+  @@index([questionId])
+  @@index([provider])
+}
+
+model ConsensusResult {
+  id                   String   @id @default(uuid())
+  questionId           String   @unique
+  finalAnswer          String   // e.g. "B"
+  consensusPercentage  Float    // e.g. 80.0
+  agreeingCount        Int
+  totalCount           Int
+  disagreementLevel    String   @default("LOW") // "LOW" | "MEDIUM" | "HIGH"
+  consensusConfidence  Float    // Algorithmic consensus confidence score
+  summaryReasoning     String
+  strategyUsed         String   @default("HYBRID")
+  createdAt            DateTime @default(now())
+
+  question             Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+}
+
+model JudgeResult {
+  id                  String   @id @default(uuid())
+  questionId          String   @unique
+  judgeModelId        String   // Model used for judge verification e.g. "gpt-4o"
+  selectedAnswer      String   // Option identifier e.g. "B"
+  evaluationReasoning String
+  confidence          Float    @default(0.95)
+  createdAt           DateTime @default(now())
+
+  question            Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+}
+
+model Benchmark {
+  id             String              @id @default(uuid())
+  userId         String?
+  title          String
+  description    String?
+  totalQuestions Int                 @default(0)
+  status         String              @default("PENDING") // "PENDING" | "RUNNING" | "COMPLETED" | "FAILED"
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  user           User?               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questions      BenchmarkQuestion[]
+  results        BenchmarkResult[]
+
+  @@index([userId])
+}
+
+model BenchmarkQuestion {
+  id            String    @id @default(uuid())
+  benchmarkId   String
+  questionText  String
+  optionsJson   String    // JSON stringified options e.g. {"A":"Queue","B":"Stack"}
+  correctAnswer String    // Ground truth e.g. "B"
+  category      String    @default("Computer Science")
+
+  benchmark     Benchmark @relation(fields: [benchmarkId], references: [id], onDelete: Cascade)
+
+  @@index([benchmarkId])
+}
+
+model BenchmarkResult {
+  id                   String    @id @default(uuid())
+  benchmarkId          String
+  modelPerformanceJson String    // JSON stringified metrics per model
+  ensembleAccuracy     Float     // Accuracy of ensemble consensus
+  runTimeMs            Int
+  totalCost            Float     @default(0.0)
+  createdAt            DateTime  @default(now())
+
+  benchmark            Benchmark @relation(fields: [benchmarkId], references: [id], onDelete: Cascade)
+
+  @@index([benchmarkId])
+}
+
+model UsageRecord {
+  id          String   @id @default(uuid())
+  userId      String?
+  questionId  String?
+  provider    String
+  model       String
+  inputTokens Int      @default(0)
+  outputTokens Int     @default(0)
+  cost        Float    @default(0.0)
+  latencyMs   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  user        User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question    Question? @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model Setting {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+}
