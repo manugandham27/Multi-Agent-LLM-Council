@@ -22,12 +22,22 @@ export default function DashboardPage() {
     const fetchData = async () => {
       try {
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-        const [ovRes, mdRes, catRes, qRes] = await Promise.all([
-          fetch(`${apiUrl}/analytics/overview`),
-          fetch(`${apiUrl}/analytics/models`),
-          fetch(`${apiUrl}/analytics/categories`),
-          fetch(`${apiUrl}/questions?limit=6`),
-        ]);
+        let ovRes, mdRes, catRes, qRes;
+        try {
+          [ovRes, mdRes, catRes, qRes] = await Promise.all([
+            fetch(`${apiUrl}/analytics/overview`),
+            fetch(`${apiUrl}/analytics/models`),
+            fetch(`${apiUrl}/analytics/categories`),
+            fetch(`${apiUrl}/questions?limit=6`),
+          ]);
+        } catch (e) {
+          [ovRes, mdRes, catRes, qRes] = await Promise.all([
+            fetch('/api/analytics/overview'),
+            fetch('/api/analytics/models'),
+            fetch('/api/analytics/categories'),
+            fetch('/api/questions?limit=6'),
+          ]);
+        }
 
         const ov = await ovRes.json();
         const md = await mdRes.json();

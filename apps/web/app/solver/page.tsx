@@ -101,20 +101,38 @@ export default function SolverPage() {
 
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-      const response = await fetch(`${apiUrl}/questions/solve`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          questionText,
-          options,
-          category,
-          routingMode,
-          consensusStrategy,
-          selectedModels: chosenModels,
-          isCouncilMode,
-          demoMode: true,
-        }),
-      });
+      let response;
+      try {
+        response = await fetch(`${apiUrl}/questions/solve`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            questionText,
+            options,
+            category,
+            routingMode,
+            consensusStrategy,
+            selectedModels: chosenModels,
+            isCouncilMode,
+            demoMode: true,
+          }),
+        });
+      } catch (e) {
+        response = await fetch('/api/questions/solve', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            questionText,
+            options,
+            category,
+            routingMode,
+            consensusStrategy,
+            selectedModels: chosenModels,
+            isCouncilMode,
+            demoMode: true,
+          }),
+        });
+      }
 
       const data = await response.json();
 
