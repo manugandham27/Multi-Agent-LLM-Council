@@ -67,7 +67,7 @@ class OpenAIProvider(LLMProvider):
 
                 data = response.json()
                 content = data["choices"][0]["message"]["content"]
-                parsed = json.loads(content)
+                parsed = self.parse_json_response(content)
                 usage = data.get("usage", {})
                 in_tokens = usage.get("prompt_tokens", 0)
                 out_tokens = usage.get("completion_tokens", 0)

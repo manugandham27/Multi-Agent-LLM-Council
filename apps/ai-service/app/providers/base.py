@@ -44,6 +44,26 @@ class LLMProvider(ABC):
         """Calculates estimated USD cost based on token counts."""
         return 0.0
 
+    @staticmethod
+    def parse_json_response(raw_text: str) -> Dict[str, Any]:
+        """
+        Safely parses JSON response from raw model completion text,
+        handling markdown codeblocks or surrounding explanatory text.
+        """
+        import json
+        text = raw_text.strip()
+        if "```json" in text:
+            text = text.split("```json")[1].split("```")[0].strip()
+        elif "```" in text:
+            text = text.split("```")[1].split("```")[0].strip()
+
+        start_idx = text.find("{")
+        end_idx = text.rfind("}")
+        if start_idx != -1 and end_idx != -1 and end_idx > start_idx:
+            text = text[start_idx:end_idx+1]
+
+        return json.loads(text)
+
     def build_prompt(self, question_text: str, options: List[OptionSchema]) -> str:
         """Builds standardized MCQ prompt across all models."""
         opts_formatted = "\n".join([f"{o.identifier}. {o.optionText}" for o in options])

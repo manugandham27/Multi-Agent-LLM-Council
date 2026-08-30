@@ -61,7 +61,8 @@ class OllamaProvider(LLMProvider):
                     return generate_simulated_response("ollama", model_id, display_name, question_text, options, 0.0, 0.0)
 
                 data = response.json()
-                parsed = json.loads(data.get("response", "{}"))
+                raw_response = data.get("response", "{}")
+                parsed = self.parse_json_response(raw_response)
                 return NormalizedModelResponse(
                     model=display_name, provider="ollama",
                     answer=str(parsed.get("answer", "A")).upper().strip(),
